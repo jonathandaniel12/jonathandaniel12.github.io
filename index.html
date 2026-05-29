@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Dominó Arcade</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Inter:wght@300;400;700&display=swap');
+
+:root {
+    --neon-cyan: #ffd166;
+    --neon-pink: #8338ec;
+    --board-dark: #1a102b;
+    --board-light: #2d1b4e;
+    --ivory: #f8f5e4;
+    --ivory-dark: #d8d2c2;
+    --pip: #2b1d0e;
+    --glass: rgba(25, 15, 45, 0.92);
+}
+
+body {
+    margin: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    font-family: 'Inter', sans-serif;
+    background: linear-gradient(180deg, #12091f, #24123d);
+    color: #f8f5e4;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+}
+
+/* MENÚ */
+#menu-screen {
+    position: fixed;
+    inset: 0;
+    background:
+        radial-gradient(circle at top, #4b1f7a 0%, #140a22 60%, #000 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    padding: 20px;
+}
+
+.case-card {
+    width: 100%;
+    max-width: 400px;
+    background: rgba(40, 20, 70, 0.95);
+    padding: 30px 20px;
+    border-radius: 24px;
+    border: 2px solid #ffd166;
+    text-align: center;
+    box-shadow:
+        0 0 30px rgba(255, 209, 102, 0.2),
+        inset 0 0 25px rgba(131, 56, 236, 0.15);
+}
+
+h1 {
+    font-family: 'Cinzel', serif;
+    font-size: 2.7rem;
+    color: #ffd166;
+    letter-spacing: 5px;
+    margin-bottom: 25px;
+    text-shadow: 0 0 18px rgba(255, 209, 102, 0.5);
+}
+
+.config-section {
+    background: rgba(0,0,0,0.35);
+    padding: 15px;
+    border-radius: 14px;
+    margin-bottom: 20px;
+    border: 1px solid rgba(255, 209, 102, 0.25);
+}
+
+.player-row {
+    display: flex;
+    justify-content: space-between;
+    margin: 10px 0;
+    padding: 12px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 12px;
+    align-items: center;
+    border-left: 4px solid #ffd166;
+}
+
+select {
+    background: #24123d;
+    color: #ffd166;
+    border: 1px solid #ffd166;
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 1rem;
+    outline: none;
+}
+
+.btn {
+    background: linear-gradient(45deg, #8338ec, #5a189a);
+    color: #fff;
+    padding: 18px;
+    border: none;
+    border-radius: 14px;
+    font-weight: 800;
+    font-size: 1.1rem;
+    cursor: pointer;
+    width: 100%;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    box-shadow: 0 0 15px rgba(131, 56, 236, 0.4);
+    transition: all 0.2s ease;
+}
+
+.btn:active {
+    transform: scale(0.96);
+    background: linear-gradient(45deg, #9d4edd, #7b2cbf);
+}
+
+.btn-pink {
+    background: linear-gradient(45deg, #ffd166, #ffb703);
+    color: #2b1d0e;
+}
+
+/* JUEGO */
+#game-ui {
+    display: none;
+    height: 100dvh;
+    flex-direction: column;
+}
+
+#table {
+    flex: 1;
+    position: relative;
+    background:
+        radial-gradient(circle, #3c2165 0%, #1a102b 80%);
+    box-shadow: inset 0 0 70px rgba(0,0,0,1);
+    overflow: hidden;
+}
+
+/* FICHAS */
+.tile {
+    width: 38px;
+    height: 76px;
+    background: linear-gradient(145deg, #fff8dc, #e9d8a6);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 2px 4px 10px rgba(0,0,0,0.6);
+    flex-shrink: 0;
+    position: relative;
+    border: 2px solid rgba(255, 209, 102, 0.4);
+    transition: transform 0.1s;
+}
+
+.tile:active {
+    transform: scale(0.95);
+}
+
+.tile.on-board-horizontal {
+    width: 70px;
+    height: 35px;
+    flex-direction: row;
+}
+
+.tile.on-board-vertical {
+    width: 35px;
+    height: 70px;
+    flex-direction: column;
+}
+
+.tile-back {
+    width: 12px;
+    height: 20px;
+    background: #2d1b4e;
+    border: 1px solid #ffd166;
+    box-shadow: inset 0 0 6px rgba(255, 209, 102, 0.4);
+    border-radius: 3px;
+    display: inline-block;
+    margin: 1px;
+}
+
+.half {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 4px;
+}
+
+.dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--pip);
+    margin: auto;
+    visibility: hidden;
+}
+
+.dot.v {
+    visibility: visible;
+}
+
+.line {
+    background: rgba(0,0,0,0.3);
+    margin: auto;
+}
+
+.tile:not(.on-board-horizontal) .line {
+    width: 85%;
+    height: 2px;
+}
+
+.tile.on-board-horizontal .line {
+    width: 2px;
+    height: 85%;
+}
+
+/* JUGADORES */
+.player-tag {
+    position: absolute;
+    background: rgba(0, 0, 0, 0.85);
+    padding: 8px 12px;
+    border-radius: 12px;
+    text-align: center;
+    min-width: 80px;
+    border: 1px solid rgba(255,255,255,0.1);
+    z-index: 5;
+    font-size: 11px;
+    display: none;
+}
+
+.active {
+    border-color: #ffd166;
+    box-shadow: 0 0 15px rgba(255, 209, 102, 0.4);
+    transform: scale(1.05);
+}
+
+#tag-0 { bottom: 15px; left: 50%; transform: translateX(-50%); }
+#tag-1 { left: 10px; top: 35%; transform: translateY(-50%); }
+#tag-2 { top: 15px; left: 50%; transform: translateX(-50%); }
+#tag-3 { right: 10px; top: 35%; transform: translateY(-50%); }
+
+#hand-dock {
+    height: 120px;
+    background: #12091f;
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 12px;
+    border-top: 2px solid #ffd166;
+    box-shadow: 0 -5px 20px rgba(255, 209, 102, 0.15);
+    padding: 0 20px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+#boneyard {
+    position: absolute;
+    right: 15px;
+    bottom: 15px;
+    width: 65px;
+    height: 80px;
+    background: #24123d;
+    border: 2px solid #ffd166;
+    box-shadow: 0 0 18px rgba(255, 209, 102, 0.3);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    cursor: pointer;
+}
+
+.status-msg {
+    position: absolute;
+    top: 90px;
+    color: #ffd166;
+    font-family: 'Cinzel', serif;
+    font-size: 1.1rem;
+    text-align: center;
+    width: 100%;
+    z-index: 10;
+}
+
+.overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.95);
+    z-index: 2000;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    text-align: center;
+}
+
+#viewport-fix {
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+
+#tile-chain {
+    display:flex;
+    align-items:center;
+    gap:4px;
+    padding:50px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="menu-screen">
+    <div class="case-card">
+        <h1>DOMINÓ</h1>
+
+        <div class="config-section">
+            <label>MODO DE JUEGO:</label>
+
+            <select id="player-count" onchange="updatePlayerConfigList()" style="margin-top:10px;width:100%;">
+                <option value="2">Duelo (2P)</option>
+                <option value="3">Trío (3P)</option>
+                <option value="4" selected>Cuarteto (4P)</option>
+            </select>
+        </div>
+
+        <div id="config-list"></div>
+
+        <button class="btn" style="margin-top:20px" onclick="startGame()">
+            INICIAR PARTIDA
+        </button>
+    </div>
+</div>
+
+<div id="game-ui">
+    <div id="table">
+
+        <div id="tag-0" class="player-tag"></div>
+        <div id="tag-1" class="player-tag"></div>
+        <div id="tag-2" class="player-tag"></div>
+        <div id="tag-3" class="player-tag"></div>
+
+        <div id="boneyard">
+            <div id="bone-count" style="font-size:24px;font-weight:bold;color:#ffd166;">
+                0
+            </div>
+
+            <div style="font-size:10px;letter-spacing:2px;">
+                POZO
+            </div>
+        </div>
+
+        <div id="viewport-fix">
+            <div id="tile-chain"></div>
+        </div>
+
+        <div id="game-msg" class="status-msg"></div>
+    </div>
+
+    <div id="hand-dock"></div>
+</div>
+
+<script>
+const PIPS = {
+0:[],
+1:[4],
+2:[0,8],
+3:[0,4,8],
+4:[0,2,6,8],
+5:[0,2,4,6,8],
+6:[0,2,3,5,6,8]
+};
+
+class Bone {
+
+constructor(a,b){
+
+this.a=a;
+this.b=b;
+this.id=Math.random();
+this.isDouble=(a===b);
+
+}
+
+render(location='hand'){
+
+const t=document.createElement('div');
+
+t.className=`tile ${
+location==='board'
+? (this.isDouble
+? 'on-board-vertical'
+: 'on-board-horizontal')
+: ''
+}`;
+
+const side=(n)=>{
+
+const h=document.createElement('div');
+
+h.className='half';
+
+for(let i=0;i<9;i++){
+
+const d=document.createElement('div');
+
+d.className=`dot ${
+PIPS[n].includes(i)
+? 'v'
+: ''
+}`;
+
+h.appendChild(d);
+
+}
+
+return h;
+
+};
+
+t.appendChild(side(this.a));
+
+const l=document.createElement('div');
+l.className='line';
+
+t.appendChild(l);
+
+t.appendChild(side(this.b));
+
+return t;
+
+}
+
+}
+
+let chain=[];
+
+function randomBone(){
+
+return new Bone(
+Math.floor(Math.random()*7),
+Math.floor(Math.random()*7)
+);
+
+}
+
+function startGame(){
+
+document.getElementById('menu-screen').style.display='none';
+
+document.getElementById('game-ui').style.display='flex';
+
+renderChain();
+
+}
+
+function renderChain(){
+
+const chainDiv=document.getElementById('tile-chain');
+
+chainDiv.innerHTML='';
+
+for(let i=0;i<8;i++){
+
+chain.push(randomBone());
+
+}
+
+chain.forEach(b=>{
+
+chainDiv.appendChild(
+b.render('board')
+);
+
+});
+
+}
+
+function updatePlayerConfigList(){
+
+const count=parseInt(
+document.getElementById('player-count').value
+);
+
+const list=document.getElementById('config-list');
+
+list.innerHTML='';
+
+for(let i=0;i<count;i++){
+
+list.innerHTML+=`
+<div class="player-row">
+
+<span>
+POSICIÓN ${i+1}
+</span>
+
+<select>
+
+<option>
+HUMANO
+</option>
+
+<option selected>
+IA
+</option>
+
+</select>
+
+</div>
+`;
+
+}
+
+}
+
+updatePlayerConfigList();
+</script>
+
+</body>
+</html>
